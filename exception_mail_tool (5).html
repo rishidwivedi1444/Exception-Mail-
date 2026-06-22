@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadowfax Think Ahead</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#00C851;--glow:rgba(0,200,81,.14);
+  --bg:#0d1117;--card:#161b22;--cb:#21262d;--ib:#0d1117;
+  --tx:#e6edf3;--tm:#8b949e;--ye:#FFD700;--re:#f85149;--bl:#58a6ff;
+  --r:12px;
+}
+body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh;}
+/* HEADER */
+.hdr{background:linear-gradient(135deg,#0d2818 0%,#0d1117 55%);border-bottom:2px solid var(--g);
+  padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:68px;
+  position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,200,81,.12);}
+.hdr-l{display:flex;align-items:center;gap:14px;}
+.logo{width:40px;height:40px;background:var(--g);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#0d1117;}
+.hdr-title h1{font-size:19px;font-weight:700;color:var(--g);}
+.hdr-title small{font-size:10px;color:var(--tm);letter-spacing:1.6px;text-transform:uppercase;}
+.hdr-r{display:flex;align-items:center;gap:10px;}
+.badge{background:var(--glow);border:1px solid rgba(0,200,81,.4);color:var(--g);padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;}
+/* LAYOUT */
+.wrap{max-width:1400px;margin:0 auto;padding:22px 28px 56px;display:flex;flex-direction:column;gap:18px;}
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--cb);border-radius:var(--r);overflow:hidden;}
+.ch{padding:14px 18px;border-bottom:1px solid var(--cb);display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.02);}
+.ch h3{font-size:12px;font-weight:700;color:var(--tx);display:flex;align-items:center;gap:7px;letter-spacing:.4px;text-transform:uppercase;}
+.ci{width:20px;height:20px;background:var(--glow);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;}
+.cb{padding:18px;}
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+/* FORM */
+.fg{display:flex;flex-direction:column;gap:5px;}
+label{font-size:10px;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:.9px;}
+input,select{background:var(--ib);border:1px solid var(--cb);color:var(--tx);border-radius:8px;padding:8px 11px;font-size:13px;font-family:inherit;width:100%;outline:none;transition:border-color .15s,box-shadow .15s;}
+input:focus,select:focus{border-color:var(--g);box-shadow:0 0 0 3px var(--glow);}
+select option{background:#1a1f2e;}
+input.err{border-color:var(--re);}
+.ferr{font-size:11px;color:var(--re);display:none;}
+.ferr.on{display:block;}
+input[disabled]{background:#1a1f2e;color:var(--tm);}
+.fhint{font-size:10px;color:var(--tm);}
+/* SEGMENT */
+.seg{display:flex;background:var(--ib);border:1px solid var(--cb);border-radius:10px;padding:4px;gap:3px;}
+.seg-opt{flex:1;text-align:center;padding:8px 12px;border-radius:7px;font-size:12px;font-weight:700;color:var(--tm);cursor:pointer;transition:all .2s;}
+.seg-opt.on{background:var(--g);color:#0d1117;}
+.seg-opt:hover:not(.on){background:rgba(255,255,255,.05);color:var(--tx);}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:all .2s;white-space:nowrap;font-family:inherit;text-decoration:none;}
+.bp{background:var(--g);color:#0d1117;}
+.bp:hover{background:#00e85c;transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,200,81,.3);}
+.bs{background:transparent;border:1px solid var(--cb);color:var(--tx);}
+.bs:hover{border-color:var(--g);color:var(--g);}
+.bd{background:transparent;border:1px solid var(--re);color:var(--re);padding:4px 9px;font-size:11px;border-radius:6px;}
+.bd:hover{background:rgba(248,81,73,.1);}
+.blg{padding:13px 32px;font-size:14px;border-radius:10px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;}
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--cb);margin-bottom:18px;}
+.tab{padding:9px 18px;font-size:12px;font-weight:700;color:var(--tm);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;}
+.tab.on{color:var(--g);border-bottom-color:var(--g);}
+.tab:hover:not(.on){color:var(--tx);}
+.tp{display:none;}
+.tp.on{display:block;}
+/* UPLOAD */
+.upz{border:2px dashed var(--cb);border-radius:10px;padding:36px 20px;text-align:center;cursor:pointer;transition:all .2s;}
+.upz:hover,.upz.drag{border-color:var(--g);background:var(--glow);}
+.upz .upi{font-size:32px;margin-bottom:10px;}
+.upz p{color:var(--tm);font-size:12px;}
+.upz strong{color:var(--g);}
+/* ENTRY GRID */
+.egrid{display:grid;grid-template-columns:64px 1fr 1fr 130px 1fr 150px;gap:10px;align-items:end;}
+/* TABLE */
+.tw{overflow-x:auto;border-radius:8px;border:1px solid var(--cb);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:rgba(0,200,81,.07);color:var(--g);padding:9px 11px;text-align:left;font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;border-bottom:1px solid var(--cb);white-space:nowrap;}
+td{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--tx);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,.02);}
+/* ALERTS */
+.al{padding:11px 14px;border-radius:8px;font-size:12px;display:flex;align-items:flex-start;gap:9px;line-height:1.6;}
+.al-ok{background:var(--glow);border:1px solid rgba(0,200,81,.3);color:var(--g);}
+.al-info{background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.2);color:var(--bl);}
+.al-warn{background:rgba(255,215,0,.07);border:1px solid rgba(255,215,0,.25);color:var(--ye);}
+/* CHIPS */
+.chip{display:inline-flex;align-items:center;background:rgba(0,200,81,.08);border:1px solid rgba(0,200,81,.25);color:var(--g);padding:3px 10px;border-radius:12px;font-size:10px;font-weight:600;margin:2px;}
+.chip-cc{background:rgba(88,166,255,.08);border-color:rgba(88,166,255,.25);color:var(--bl);}
+.spill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;background:rgba(0,200,81,.1);border:1px solid rgba(0,200,81,.3);color:var(--g);}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--re);display:inline-block;}
+.dot.ok{background:var(--g);}
+/* MODAL */
+.mover{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:999;backdrop-filter:blur(4px);}
+.mover.open{display:flex;}
+.modal{background:var(--card);border:1px solid var(--cb);border-radius:16px;padding:26px;width:580px;max-width:95vw;max-height:90vh;overflow-y:auto;}
+.modal h3{font-size:15px;margin-bottom:18px;color:var(--tx);}
+/* CODE */
+.codeblk{background:#0d1117;border:1px solid var(--cb);border-radius:8px;padding:14px;font-family:'Courier New',monospace;font-size:11px;color:#a8d8a8;overflow-x:auto;white-space:pre;line-height:1.6;position:relative;}
+.copybtn{position:absolute;top:8px;right:8px;background:var(--cb);border:none;color:var(--tm);padding:4px 10px;border-radius:5px;font-size:10px;cursor:pointer;font-family:inherit;}
+.copybtn:hover{background:var(--g);color:#0d1117;}
+.steprow{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;}
+.stepn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--g);color:#0d1117;font-size:11px;font-weight:900;flex-shrink:0;margin-top:1px;}
+/* BANNER */
+.banner{padding:10px 16px;border-radius:8px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;}
+.banner.no{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.25);color:var(--re);}
+.banner.yes{background:var(--glow);border:1px solid rgba(0,200,81,.3);color:var(--g);}
+/* SEND */
+.srow{background:var(--card);border:1px solid var(--cb);border-radius:var(--r);padding:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;}
+/* PREVIEW */
+.pvbox{background:#fff;border-radius:8px;padding:22px;color:#333;font-family:Arial,sans-serif;font-size:13px;max-height:420px;overflow-y:auto;}
+/* TOAST */
+.tc{position:fixed;bottom:22px;right:22px;z-index:1000;display:flex;flex-direction:column;gap:7px;}
+.toast{background:var(--card);border:1px solid var(--cb);border-radius:10px;padding:11px 15px;display:flex;align-items:center;gap:9px;font-size:12px;min-width:240px;animation:slin .3s ease;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+.toast.ok{border-color:var(--g);}.toast.er{border-color:var(--re);}.toast.wa{border-color:var(--ye);}
+@keyframes slin{from{transform:translateX(90px);opacity:0}to{transform:none;opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mt8{margin-top:8px;}.mt12{margin-top:12px;}.mt16{margin-top:16px;}.mt20{margin-top:20px;}
+.fxc{display:flex;align-items:center;}.fxb{display:flex;align-items:center;justify-content:space-between;}
+.gap8{gap:8px;}.gap12{gap:12px;}.tm{color:var(--tm);}.ts{font-size:11px;}
+@media(max-width:900px){.wrap{padding:14px 12px}.g2{grid-template-columns:1fr}.egrid{grid-template-columns:1fr 1fr!important}.srow{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-l">
+    <div class="logo">SF</div>
+    <div class="hdr-title">
+      <h1>Shadowfax Think Ahead</h1>
+      <small>Lucknow Forward Operation — Exception Mail Tool</small>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="badge" id="shipBadge">0 Shipments</div>
+    <button class="btn bs" id="setupBtn" onclick="openSettings()" style="padding:7px 13px;font-size:11px;">⚙ Setup</button>
+  </div>
+</header>
+
+<!-- SETUP MODAL -->
+<div class="mover" id="settingsModal">
+  <div class="modal">
+    <h3>⚙ Google Apps Script Setup</h3>
+
+    <div class="fg" style="margin-bottom:12px;">
+      <label>Apps Script Web App URL</label>
+      <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <span class="fhint">Deploy karne ke baad milne wali URL</span>
+    </div>
+
+    <div class="fg" style="margin-bottom:18px;">
+      <label>Google Sheet URL &nbsp;<span style="color:var(--g);font-size:9px;font-weight:700;">DATA YAHAN SAVE HOGA</span></label>
+      <input type="text" id="sheetUrlInp" placeholder="https://docs.google.com/spreadsheets/d/XXXXX/edit">
+      <span class="fhint">Pehle sheet banao, URL yahan paste karo — Open Sheet button mil jaayega</span>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:22px;">
+      <button class="btn bs" onclick="closeSettings()">Cancel</button>
+      <button class="btn bp" onclick="saveSettings()">✓ Save</button>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--cb);margin-bottom:18px;">
+    <p style="font-size:11px;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px;">Pehli baar setup — 4 steps (sirf admin kare)</p>
+
+    <div class="steprow">
+      <span class="stepn">1</span>
+      <div style="font-size:12px;line-height:1.8;">
+        <a href="https://sheets.new" target="_blank" style="color:var(--g);font-weight:700;">sheets.new</a> kholo
+        &rarr; Spreadsheet banao &rarr; naam do (jaise "LKO Exception Log")<br>
+        URL copy karo &rarr; upar <strong>Google Sheet URL</strong> field mein paste karo
+      </div>
+    </div>
+
+    <div class="steprow">
+      <span class="stepn">2</span>
+      <div style="font-size:12px;line-height:1.8;">
+        <a href="https://script.google.com" target="_blank" style="color:var(--g);font-weight:700;">script.google.com</a>
+        &rarr; <strong>New Project</strong> &rarr; neeche wala code paste karo<br>
+        <code style="background:rgba(0,200,81,.1);padding:1px 6px;border-radius:3px;color:var(--g);font-size:11px;">SHEET_ID</code>
+        ki jagah apna Sheet ID daalo (URL mein /d/ ke baad wala part) &rarr; Save
+      </div>
+    </div>
+
+    <div style="position:relative;margin-bottom:14px;">
+      <div class="codeblk" id="gasCode">var SHEET_ID = "APNA_SHEET_ID_YAHAN";
+
+function doPost(e) {
+  try {
+    var d = JSON.parse(e.postData.contents);
+
+    GmailApp.sendEmail(d.to, d.subject,
+      "Please enable HTML to view this email.",
+      { cc: d.cc, htmlBody: d.html, name: "Shadowfax LKO DC" }
+    );
+
+    var ss    = SpreadsheetApp.openById(SHEET_ID);
+    var sheet = ss.getSheetByName("Exception Mail Log");
+    if (!sheet) {
+      sheet = ss.insertSheet("Exception Mail Log");
+      var h = ["Timestamp","Date","Dept Flow","TL ID","TL Name",
+               "Shift","Sr.N","Exp AWB","Shipment AWB","Type",
+               "Client Name","Shipment Status"];
+      sheet.appendRow(h);
+      sheet.getRange(1,1,1,h.length)
+           .setBackground("#FFD700").setFontWeight("bold");
+      sheet.setFrozenRows(1);
+    }
+
+    var tz  = "Asia/Kolkata";
+    var now = new Date();
+    var ts  = Utilities.formatDate(now, tz, "dd-MMM-yyyy HH:mm:ss");
+    var dt  = Utilities.formatDate(now, tz, "dd-MMM-yyyy");
+
+    d.ships.forEach(function(s) {
+      sheet.appendRow([ts, dt,
+        d.dept||"", d.tlId||"", d.tlName||"", d.tlShift||"",
+        s.srno||"", s.expawb||"", s.shipawb||"",
+        s.type||"", s.client||"", s.status||""
+      ]);
+    });
+
+    return ContentService
+      .createTextOutput(JSON.stringify({status:"ok",saved:d.ships.length}))
+      .setMimeType(ContentService.MimeType.JSON);
+
+  } catch(err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({status:"error",msg:err.message}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</div>
+      <button class="copybtn" onclick="copyGasCode()">&#128203; Copy</button>
+    </div>
+
+    <div class="steprow">
+      <span class="stepn">3</span>
+      <div style="font-size:12px;line-height:1.7;">
+        <strong>Deploy &rarr; New Deployment &rarr; Web App</strong><br>
+        Execute as: <strong>Me</strong> &nbsp;|&nbsp; Access: <strong>Anyone</strong> &rarr; Deploy
+      </div>
+    </div>
+
+    <div class="steprow">
+      <span class="stepn">4</span>
+      <div style="font-size:12px;line-height:1.7;">
+        <strong>Web App URL</strong> copy karo &rarr; upar field mein paste karo &rarr; Save
+      </div>
+    </div>
+
+    <div class="al al-warn" style="font-size:11px;">
+      &#9888; Deploy karte waqt Google permission maangega &mdash; <strong>Allow</strong> karo (Gmail + Sheets dono).
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="wrap">
+
+  <!-- BANNER -->
+  <div id="banner" class="banner no">
+    <div class="dot" id="banDot"></div>
+    <span id="banTxt">Apps Script URL set nahi hai &mdash; Setup dabao.</span>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+      <span id="lastSent" style="display:none;font-size:11px;color:var(--tm);"></span>
+      <a id="sheetBtn" href="#" target="_blank" style="display:none;" class="btn bs" style="font-size:11px;padding:5px 12px;">&#128202; Open Sheet</a>
+      <button class="btn bs" onclick="openSettings()" style="font-size:11px;padding:5px 12px;">Set Up</button>
+    </div>
+  </div>
+
+  <!-- ROW 1 -->
+  <div class="g2">
+
+    <!-- DEPT FLOW -->
+    <div class="card">
+      <div class="ch">
+        <h3><span class="ci">&#128203;</span> Department Flow</h3>
+        <span class="tm ts" id="deptLbl">Forward &rarr; Exception</span>
+      </div>
+      <div class="cb">
+        <div class="fg">
+          <label>From Department</label>
+          <div class="seg" id="deptSeg">
+            <div class="seg-opt on" onclick="selDept('Forward',this)">&#8599; Forward</div>
+            <div class="seg-opt" onclick="selDept('Reverse',this)">&#8601; Reverse</div>
+            <div class="seg-opt" onclick="selDept('Exception',this)">&#9889; Exception</div>
+          </div>
+        </div>
+        <div id="excRow" class="mt16" style="display:none;">
+          <div class="fg">
+            <label>Send To</label>
+            <select id="excTarget" onchange="refreshPreview()">
+              <option value="Forward">&#8599; Forward</option>
+              <option value="Reverse">&#8601; Reverse</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt16">
+          <p class="ts tm" style="margin-bottom:5px;">TO Recipients</p>
+          <div>
+            <span class="chip">exception.lucknow.poc@shadowfax.in</span>
+            <span class="chip">lucknow.exception@shadowfax.in</span>
+            <span class="chip">lucknow.forward@shadowfax.in</span>
+            <span class="chip">lucknow.reverse@shadowfax.in</span>
+          </div>
+          <p class="ts tm" style="margin-bottom:5px;margin-top:8px;">CC</p>
+          <div>
+            <span class="chip chip-cc">Lucknow_poc_sc@shadowfax.in</span>
+            <span class="chip chip-cc">ayasha.thapa@shadowfax.in</span>
+            <span class="chip chip-cc">dhruv.khera@shadowfax.in</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TL DETAILS -->
+    <div class="card">
+      <div class="ch">
+        <h3><span class="ci">&#128100;</span> TL Details</h3>
+        <div class="fxc gap8"><div class="dot" id="tlDot"></div><span id="tlTxt" class="ts tm">Not filled</span></div>
+      </div>
+      <div class="cb">
+        <div class="g2" style="gap:14px;">
+          <div class="fg">
+            <label>TL ID</label>
+            <input type="text" id="tlId" maxlength="6" placeholder="123456" oninput="onTlId(this)" autocomplete="off">
+            <span class="ferr" id="tlIdErr">Exactly 6 digits chahiye</span>
+            <span class="fhint">6-digit number only</span>
+          </div>
+          <div class="fg">
+            <label>TL Name</label>
+            <input type="text" id="tlName" placeholder="Enter TL name" oninput="this.value=this.value.toUpperCase();tlChk()" autocomplete="off">
+            <span class="fhint">Auto-capitalised</span>
+          </div>
+        </div>
+        <div class="fg mt12">
+          <label>Shift</label>
+          <select id="tlShift" onchange="tlChk()">
+            <option value="">Select Shift</option>
+            <option>Morning</option><option>Afternoon</option><option>Night</option>
+          </select>
+        </div>
+        <div id="tlOk" class="mt12" style="display:none;">
+          <div class="al al-ok">&#10003; &nbsp;<strong id="tlOkTxt"></strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHIPMENT CARD -->
+  <div class="card">
+    <div class="ch">
+      <h3><span class="ci">&#128230;</span> Shipment Details</h3>
+      <div class="fxc gap8">
+        <span class="badge" id="rowBadge">0 rows</span>
+        <button class="btn bd" id="clearBtn" onclick="clearAll()" style="display:none;">&#10005; Clear All</button>
+      </div>
+    </div>
+    <div class="cb">
+      <div class="tabs">
+        <div class="tab on" onclick="swTab('csv',this)">&#128196; CSV / Excel Upload</div>
+        <div class="tab" onclick="swTab('manual',this)">&#9998; Manual Entry</div>
+      </div>
+
+      <!-- CSV -->
+      <div class="tp on" id="tp-csv">
+        <div class="upz" id="upZone"
+          onclick="document.getElementById('fInp').click()"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="onDrop(event)">
+          <div class="upi">&#128206;</div>
+          <p><strong>Click to browse</strong> or drag &amp; drop</p>
+          <p style="margin-top:5px;font-size:11px;">Accepts .csv &middot; .xlsx &middot; .xls</p>
+          <p style="margin-top:3px;font-size:10px;color:rgba(139,148,158,.5);">Columns: Sr.No | Exp AWB | Shipment AWB | Type | Client Name | Shipment Status</p>
+        </div>
+        <input type="file" id="fInp" accept=".csv,.xlsx,.xls" style="display:none;" onchange="onFSel(this)">
+        <div id="fAlert" style="display:none;" class="mt12"><div class="al al-ok" id="fAlertTxt"></div></div>
+      </div>
+
+      <!-- MANUAL -->
+      <div class="tp" id="tp-manual">
+        <div class="al al-info" style="font-size:11px;margin-bottom:14px;">
+          &#128161; Scan Flow: Exp AWB &rarr; <kbd style="background:rgba(88,166,255,.15);padding:1px 6px;border-radius:4px;font-size:10px;">Enter</kbd>
+          &rarr; Shipment AWB &rarr; <kbd style="background:rgba(88,166,255,.15);padding:1px 6px;border-radius:4px;font-size:10px;">Enter</kbd>
+          &rarr; Type &rarr; Client &rarr; <strong>Status select = auto-add &#10003;</strong>
+        </div>
+        <div class="egrid">
+          <div class="fg"><label>Sr. No.</label><input type="text" id="m_sr" disabled></div>
+          <div class="fg"><label>Exp AWB</label><input type="text" id="m_exp" placeholder="Scan / type..." onkeydown="jumpOn(event,'m_awb')" autocomplete="off"></div>
+          <div class="fg"><label>Shipment AWB <span style="color:var(--re)">*</span></label><input type="text" id="m_awb" placeholder="Scan / type..." onkeydown="jumpOn(event,'m_type')" autocomplete="off"></div>
+          <div class="fg">
+            <label>Type</label>
+            <select id="m_type" onchange="focNext('m_client')">
+              <option value="">Select</option>
+              <option>Orphan</option><option>Hazy</option><option>Empty</option>
+              <option>Damage</option><option>No data</option><option>Only Invoice</option><option>NA</option>
+            </select>
+          </div>
+          <div class="fg"><label>Client Name</label><select id="m_client" onchange="focNext('m_status')"><option value="">Select Client</option></select></div>
+          <div class="fg">
+            <label>Shipment Status <span style="color:var(--g);font-size:9px;font-weight:900;">&#9654; auto-add</span></label>
+            <select id="m_status" onchange="onStaSel()">
+              <option value="">Select Status</option>
+              <option>Rec@dc</option><option>Delivered</option><option>IN_Manifest</option>
+              <option>Lost</option><option>Rec@hub</option><option>NA</option>
+            </select>
+          </div>
+        </div>
+        <div class="fxc gap8 mt12" style="justify-content:flex-end;">
+          <button class="btn bs" onclick="resetForm()">&#8635; Reset</button>
+          <button class="btn bp" onclick="addRow(false)">+ Add Shipment</button>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div id="tblWrap" style="display:none;" class="mt20">
+        <div class="tw">
+          <table>
+            <thead><tr>
+              <th>Sr.N</th><th>Exp AWB</th><th>Shipment AWB</th>
+              <th>Type</th><th>Client Name</th><th>Status</th>
+              <th style="width:56px;text-align:center;">Del</th>
+            </tr></thead>
+            <tbody id="tBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PREVIEW CARD -->
+  <div class="card">
+    <div class="ch">
+      <h3><span class="ci">&#9993;</span> Mail Preview</h3>
+      <button class="btn bs" onclick="refreshPreview()" style="padding:6px 12px;font-size:11px;">&#8635; Refresh</button>
+    </div>
+    <div class="cb">
+      <div class="fg" style="margin-bottom:14px;">
+        <label>Subject Line</label>
+        <input type="text" id="mailSubj" readonly style="background:rgba(0,200,81,.04);border-color:rgba(0,200,81,.3);font-weight:700;font-size:13px;">
+      </div>
+      <label style="margin-bottom:8px;display:block;">Email Body</label>
+      <div class="pvbox" id="mailPvw"><p style="color:#999;font-style:italic;">Add shipment data then click Refresh.</p></div>
+    </div>
+  </div>
+
+  <!-- SEND ROW -->
+  <div class="srow">
+    <div>
+      <h4 style="font-size:14px;font-weight:700;margin-bottom:4px;">Ready to Send?</h4>
+      <p style="font-size:12px;color:var(--tm);">TL details, dept flow aur shipments verify karo.</p>
+      <div class="fxc gap8 mt12" style="flex-wrap:wrap;">
+        <span class="ts tm">TO:</span>
+        <span class="chip" style="font-size:10px;">exception.lucknow.poc</span>
+        <span class="chip" style="font-size:10px;">lucknow.exception</span>
+        <span class="chip" style="font-size:10px;">lucknow.forward</span>
+        <span class="chip" style="font-size:10px;">lucknow.reverse</span>
+        <span class="ts tm">CC:</span>
+        <span class="chip chip-cc" style="font-size:10px;">Lucknow_poc_sc</span>
+        <span class="chip chip-cc" style="font-size:10px;">ayasha.thapa</span>
+        <span class="chip chip-cc" style="font-size:10px;">dhruv.khera</span>
+      </div>
+    </div>
+    <div class="fxc gap12" id="sendBtns">
+      <button class="btn bs blg" onclick="dlHtml()">&#11015; Download HTML</button>
+      <button class="btn bp blg" id="sendBtn" onclick="doSend()">&#128231; Send Email</button>
+    </div>
+  </div>
+
+</main>
+<div class="tc" id="tc"></div>
+
+<script>
+const CLIENTS=['1MG','AJIO','AJIO_EXPRESS','Amazon Express Parcel','Avimee Herbal Prime','Bebodywise','BECO.','Bersache Surface','Bornfree Store','CityMall B2C','Clovia','Craft Elya','CRED','Daakia','Damensch','Debabrata','Dot&Key Express','Eminence Research and Laboratories','Eternz','FirstCry','Fixfeels_Brands','Flipkart Internet E2E','Flipkart MH Handover','Flipkart MH Volumetric','Flo Mattress - Prime Large','FTPL','H&M Express','Hopscotch','Infinity Wellness - Surface','Innovist','iThink Logistics','Jio MART','Jiomart Regional','Kapiva','Kartrocket','KisanShop Pvt Ltd','LimeRoad','LIQUID THREADS','Little Joys','Logiance','Man Matters','Mcaffeine SDD','mCaffeine Surface','Meesho - Exchange','Meesho Express','Meesho Heavy','Meesho Warehouse','Minimalist','Mylo','Mylo Large','Myntra E2E','Naaptol','Nimbuspost','NOBERO Air','Nykaa E-retail','Nykaa Fashion','Nykaa Superstore','ParcelX','Paytm Soundbox','Pepe Jeans Innerfashion','Platinum RX-Express','purplle','Rare Rabbit','RASHANBOX RETAIL PRIVATE LIMITED','RedTape Surface','Regular DP','Savana Surface','SHEIN','Shift','Shipclues Regular','Shipdelight Exchange','ShipDelight Express','Shipdelight mkt Place','Shipdelight Prime','Shipmozo','Shipmozo Heavy','Shiprocket Brands','Shiprocket Dropship','Shiprocket Flat','Shiprocket FM Express','Shipway','Snapdeal_marketplace','Snitch','Swift Premium','test 007','Unani Ayurveda','Vaanaya Health','Velocity Brands','Wakefit Small - Surface','Zipypost','Zivame'];
+const TO_LIST=['exception.lucknow.poc@shadowfax.in','lucknow.exception@shadowfax.in','lucknow.forward@shadowfax.in','lucknow.reverse@shadowfax.in'];
+const CC_LIST=['Lucknow_poc_sc@shadowfax.in','ayasha.thapa@shadowfax.in','dhruv.khera@shadowfax.in'];
+
+let ships=[], dept='Forward', gasUrl='';
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const sel=document.getElementById('m_client');
+  [...CLIENTS].sort().forEach(c=>{const o=document.createElement('option');o.value=o.textContent=c;sel.appendChild(o);});
+  updSrNo();
+  gasUrl=localStorage.getItem('sfx_gas')||'';
+  if(gasUrl){document.getElementById('gasUrl').value=gasUrl;updBanner(true);}else{updBanner(false);}
+  const su=localStorage.getItem('sfx_sheet');
+  if(su){document.getElementById('sheetUrlInp').value=su;showSheetBtn(su);}
+  const ls=localStorage.getItem('sfx_last');
+  if(ls){const el=document.getElementById('lastSent');el.style.display='inline';el.textContent='Last: '+ls;}
+  refreshPreview();
+});
+
+// MODAL
+function openSettings(){document.getElementById('settingsModal').classList.add('open');}
+function closeSettings(){document.getElementById('settingsModal').classList.remove('open');}
+document.getElementById('settingsModal').addEventListener('click',function(e){if(e.target===this)closeSettings();});
+
+function saveSettings(){
+  const gu=document.getElementById('gasUrl').value.trim();
+  const su=document.getElementById('sheetUrlInp').value.trim();
+  if(!gu){toast('GAS URL required hai.','er');return;}
+  if(!gu.includes('script.google.com/macros/')){toast('Valid GAS URL nahi lagti.','er');return;}
+  gasUrl=gu;
+  localStorage.setItem('sfx_gas',gasUrl);
+  if(su.includes('docs.google.com/spreadsheets/')){
+    localStorage.setItem('sfx_sheet',su);
+    showSheetBtn(su);
+  }
+  updBanner(true);
+  toast('Settings save ho gayi!','ok');
+  closeSettings();
+}
+
+function copyGasCode(){
+  navigator.clipboard.writeText(document.getElementById('gasCode').textContent)
+    .then(()=>toast('Code copied!','ok'));
+}
+
+// BANNER
+function updBanner(ok){
+  const b=document.getElementById('banner');
+  const d=document.getElementById('banDot');
+  const t=document.getElementById('banTxt');
+  const s=document.getElementById('setupBtn');
+  if(ok){
+    b.className='banner yes';d.className='dot ok';
+    t.textContent='Connected — Email send + Sheets save ready';
+    s.textContent='⚙ Settings';s.style.color='var(--g)';s.style.borderColor='var(--g)';
+  }else{
+    b.className='banner no';d.className='dot';
+    t.textContent='Apps Script URL set nahi hai — Setup dabao.';
+    s.textContent='⚙ Setup';s.style.color='';s.style.borderColor='';
+  }
+}
+
+function showSheetBtn(url){
+  const btn=document.getElementById('sheetBtn');
+  btn.href=url;btn.style.display='inline-flex';
+}
+
+// DEPT
+function selDept(d,el){
+  dept=d;
+  document.querySelectorAll('#deptSeg .seg-opt').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('excRow').style.display=d==='Exception'?'block':'none';
+  document.getElementById('deptLbl').textContent=getFlowLabel();
+  refreshPreview();
+}
+function getFlowLabel(){
+  if(dept==='Forward')return'Forward → Exception';
+  if(dept==='Reverse')return'Reverse → Exception';
+  return'Exception → '+v('excTarget');
+}
+function getSubject(){
+  const d=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  if(dept==='Forward')return'Hazy & Orphan Shipment Handover Forward to Exception '+d;
+  if(dept==='Reverse')return'Hazy & Orphan Shipment Handover Reverse to Exception '+d;
+  return'Hazy Orphan Shipment Handover Exception to '+v('excTarget')+' '+d;
+}
+
+// TL
+function onTlId(el){
+  el.value=el.value.replace(/\D/g,'');
+  const bad=el.value.length>0&&el.value.length!==6;
+  el.classList.toggle('err',bad);
+  document.getElementById('tlIdErr').classList.toggle('on',bad);
+  tlChk();
+}
+function tlChk(){
+  const id=v('tlId'),name=v('tlName').trim(),shft=v('tlShift');
+  const ok=/^\d{6}$/.test(id)&&name.length>0&&shft;
+  document.getElementById('tlDot').className='dot'+(ok?' ok':'');
+  const t=document.getElementById('tlTxt');
+  t.textContent=ok?'Ready ✓':'Not filled';t.style.color=ok?'var(--g)':'';
+  if(ok){document.getElementById('tlOk').style.display='block';document.getElementById('tlOkTxt').textContent=name+' | ID: '+id+' | Shift: '+shft;}
+  else document.getElementById('tlOk').style.display='none';
+}
+
+// TABS
+function swTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');document.getElementById('tp-'+id).classList.add('on');
+}
+
+// UPLOAD
+document.getElementById('upZone').addEventListener('dragover',e=>{e.preventDefault();document.getElementById('upZone').classList.add('drag');});
+document.getElementById('upZone').addEventListener('dragleave',()=>document.getElementById('upZone').classList.remove('drag'));
+function onDrop(e){e.preventDefault();document.getElementById('upZone').classList.remove('drag');if(e.dataTransfer.files[0])procFile(e.dataTransfer.files[0]);}
+function onFSel(inp){if(inp.files[0])procFile(inp.files[0]);}
+function procFile(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(!['csv','xlsx','xls'].includes(ext)){toast('CSV ya Excel use karo.','er');return;}
+  if(ext==='csv'){Papa.parse(file,{header:true,skipEmptyLines:true,complete:r=>loadData(r.data,file.name)});}
+  else{const rd=new FileReader();rd.onload=e=>{const wb=XLSX.read(e.target.result,{type:'binary'});loadData(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),file.name);};rd.readAsBinaryString(file);}
+}
+function loadData(raw,fname){
+  if(!raw.length){toast('File empty hai.','er');return;}
+  const keys=Object.keys(raw[0]);
+  const lk=keys.map(k=>k.toLowerCase().replace(/[\s._]/g,''));
+  const find=(...p)=>{for(const x of p){const i=lk.findIndex(k=>k.includes(x.toLowerCase()));if(i>=0)return keys[i];}return null;};
+  const cS=find('srno','sno'),cE=find('expawb','exp'),cA=find('shipmentawb','shipawb','awb'),cT=find('type'),cC=find('clientname','client'),cSt=find('status','shipmentstatus');
+  if(!cA){toast('"Shipment AWB" column nahi mila.','er');return;}
+  ships=raw.map((r,i)=>({srno:cS?r[cS]:(i+1),expawb:cE?r[cE]:'',shipawb:r[cA]||'',type:cT?r[cT]:'',client:cC?r[cC]:'',status:cSt?r[cSt]:''})).filter(r=>String(r.shipawb).trim()!=='');
+  ships.forEach((r,i)=>r.srno=i+1);
+  document.getElementById('fAlert').style.display='block';
+  document.getElementById('fAlertTxt').innerHTML='&#10003; <strong>'+ships.length+' rows</strong> loaded from <strong>'+fname+'</strong>';
+  renderShips();refreshPreview();toast(ships.length+' shipments loaded!','ok');
+}
+
+// MANUAL
+function updSrNo(){document.getElementById('m_sr').value=ships.length+1;}
+function jumpOn(e,nid){if(e.key==='Enter'){e.preventDefault();focNext(nid);}}
+function focNext(id){const el=document.getElementById(id);if(!el)return;el.focus();if(el.tagName==='INPUT')el.select();}
+function onStaSel(){const s=v('m_status');if(!s)return;setTimeout(()=>addRow(true),80);}
+function addRow(auto){
+  const awb=v('m_awb').trim();
+  if(!awb){toast('Shipment AWB required.','er');focNext('m_awb');return;}
+  ships.push({srno:ships.length+1,expawb:v('m_exp').trim(),shipawb:awb,type:v('m_type'),client:v('m_client'),status:v('m_status')});
+  renderShips();refreshPreview();toast('Row '+ships.length+' added!','ok');
+  resetForm();if(auto)setTimeout(()=>focNext('m_exp'),120);
+}
+function resetForm(){['m_exp','m_awb'].forEach(id=>document.getElementById(id).value='');['m_type','m_client','m_status'].forEach(id=>document.getElementById(id).value='');updSrNo();}
+function delShip(i){ships.splice(i,1);ships.forEach((r,j)=>r.srno=j+1);renderShips();refreshPreview();}
+function clearAll(){if(!confirm('Sab shipments clear karo?'))return;ships=[];renderShips();refreshPreview();document.getElementById('fInp').value='';document.getElementById('fAlert').style.display='none';}
+
+function renderShips(){
+  const wrap=document.getElementById('tblWrap'),body=document.getElementById('tBody');
+  document.getElementById('rowBadge').textContent=ships.length+' rows';
+  document.getElementById('shipBadge').textContent=ships.length+' Shipments';
+  const cb=document.getElementById('clearBtn');
+  if(!ships.length){wrap.style.display='none';cb.style.display='none';updSrNo();return;}
+  wrap.style.display='block';cb.style.display='inline-flex';
+  body.innerHTML=ships.map((r,i)=>`<tr><td>${r.srno}</td><td style="color:var(--tm)">${r.expawb||'—'}</td><td><strong>${r.shipawb}</strong></td><td style="font-size:11px">${r.type||'—'}</td><td style="font-size:11px">${r.client||'—'}</td><td>${r.status?`<span class="spill">${r.status}</span>`:'<span style="color:var(--tm);font-size:11px">—</span>'}</td><td style="text-align:center"><button class="btn bd" onclick="delShip(${i})">&#10005;</button></td></tr>`).join('');
+  updSrNo();
+}
+
+// EMAIL HTML
+function buildEmailHtml(){
+  const tlId=v('tlId'),tlName=v('tlName'),tlShft=v('tlShift');
+  if(!ships.length)return'<p style="color:#999;font-style:italic">No shipment data yet.</p>';
+  const th='style="padding:9px 10px;border:1px solid #ccc;background:#FFD700;color:#333;font-weight:bold;text-align:center;white-space:nowrap;font-size:12px"';
+  const rows=ships.map(r=>`<tr><td style="padding:8px 10px;border:1px solid #eee;text-align:center">${r.srno}</td><td style="padding:8px 10px;border:1px solid #eee">${r.expawb||'—'}</td><td style="padding:8px 10px;border:1px solid #eee;font-weight:bold">${r.shipawb}</td><td style="padding:8px 10px;border:1px solid #eee">${r.type||'—'}</td><td style="padding:8px 10px;border:1px solid #eee">${r.client||'—'}</td><td style="padding:8px 10px;border:1px solid #eee;text-align:center">${tlShft||'—'}</td><td style="padding:8px 10px;border:1px solid #eee;text-align:center">${tlId||'—'}</td><td style="padding:8px 10px;border:1px solid #eee">${tlName||'—'}</td><td style="padding:8px 10px;border:1px solid #eee;text-align:center">${r.status||'—'}</td></tr>`).join('');
+  return`<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333"><p style="margin-bottom:14px">Hi Team,</p><p style="margin-bottom:18px">Please find Hazy &amp; Orphan shipment details.</p><p style="font-weight:bold;margin-bottom:10px;color:#444">Shipment Summary Details:</p><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr><th ${th}>Sr.N</th><th ${th}>Exp AWB</th><th ${th}>Shipment AWB</th><th ${th}>Type</th><th ${th}>Client Name</th><th ${th}>Shift</th><th ${th}>TL ID</th><th ${th}>TL Name</th><th ${th}>Shipment Status</th></tr></thead><tbody>${rows}</tbody></table><br><p style="margin-top:18px">Regards,<br><strong>Lucknow Operation Team</strong></p></div>`;
+}
+
+function refreshPreview(){
+  document.getElementById('mailSubj').value=getSubject();
+  document.getElementById('deptLbl').textContent=getFlowLabel();
+  document.getElementById('mailPvw').innerHTML=buildEmailHtml();
+}
+
+// SEND
+function preVal(){
+  if(!ships.length){toast('Koi shipment nahi hai.','er');return false;}
+  if(!/^\d{6}$/.test(v('tlId'))){toast('TL ID 6 digits honi chahiye.','er');return false;}
+  if(!v('tlName').trim()){toast('TL Name required.','er');return false;}
+  return true;
+}
+
+function doSend(){
+  if(!preVal())return;
+  if(!gasUrl){toast('GAS URL set nahi — Setup dabao.','er');openSettings();return;}
+  const btn=document.getElementById('sendBtn');
+  btn.disabled=true;btn.innerHTML='<span style="display:inline-block;animation:spin 1s linear infinite">&#8635;</span> &nbsp;Sending...';
+  fetch(gasUrl,{
+    method:'POST',mode:'cors',
+    headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({to:TO_LIST.join(','),cc:CC_LIST.join(','),subject:getSubject(),html:buildEmailHtml(),dept:getFlowLabel(),tlId:v('tlId'),tlName:v('tlName'),tlShift:v('tlShift'),ships})
+  })
+  .then(r=>r.json())
+  .then(res=>{
+    if(res.status==='ok'){
+      toast('Email sent + '+res.saved+' rows saved!','ok');
+      const ts=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+      localStorage.setItem('sfx_last',ts);
+      const el=document.getElementById('lastSent');el.style.display='inline';el.textContent='Last: '+ts;
+    }else{toast('Error: '+(res.msg||'Unknown'),'er');}
+    btn.disabled=false;btn.innerHTML='&#128231; Send Email';
+  })
+  .catch(err=>{toast('Network error. Internet check karo.','er');btn.disabled=false;btn.innerHTML='&#128231; Send Email';});
+}
+
+function dlHtml(){
+  if(!preVal())return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="font-family:Arial;padding:28px">'+buildEmailHtml()+'</body></html>'],{type:'text/html'}));
+  a.download='exception_mail_'+new Date().toISOString().slice(0,10)+'.html';a.click();
+  toast('HTML downloaded!','ok');
+}
+
+// TOAST
+function toast(msg,type='ok'){
+  const tc=document.getElementById('tc');
+  const c={ok:'var(--g)',er:'var(--re)',wa:'var(--ye)'};
+  const ic={ok:'✓',er:'✕',wa:'⚠'};
+  const t=document.createElement('div');t.className='toast '+type;
+  t.innerHTML='<span style="color:'+c[type]+';font-size:15px;font-weight:700">'+ic[type]+'</span>'+msg;
+  tc.appendChild(t);setTimeout(()=>t.remove(),3800);
+}
+
+function v(id){return document.getElementById(id).value;}
+</script>
+</body>
+</html>
